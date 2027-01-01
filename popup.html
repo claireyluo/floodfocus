@@ -1,0 +1,164 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>flood focus</title><style>
+@font-face{font-family:Gaegu;src:url(Gaegu.ttf)}
+@font-face{font-family:Figtree;src:url(Figtree.ttf);font-weight:300 900}
+html,body{margin:0;height:100%;overflow:hidden;background:transparent;cursor:default;user-select:none;-webkit-user-select:none}
+body{color:#143c46;font:600 13px Figtree,sans-serif;text-align:center}
+#panel,#panel canvas,#edge,main,#mini{position:fixed;inset:0;width:100%;height:100%}
+#paper{z-index:-1}
+#edge{pointer-events:none}
+#mini{display:none}
+section{position:absolute;inset:0;display:none}
+[data-phase=ready] .ready,[data-phase=running] .running,[data-phase=paused] .paused,[data-phase=done] .done{display:block}
+section>*,footer{position:absolute;left:0;right:0;margin:0}
+.big,.mid,.paint,#mini{word-spacing:-.18em}
+.row{display:flex;align-items:center;justify-content:center}
+button{border:0;padding:0;background:center/100% 100% no-repeat;color:inherit;font:inherit;cursor:pointer}
+button.over{transform:translateY(-1px);filter:brightness(1.03)}
+button:active{transform:translateY(1px);filter:brightness(.97)}
+.big{font:400 58px/60px Gaegu}
+.big small{font-size:27px;margin-left:7px}
+.mid{font:400 30px/36px Gaegu}
+.mid span{margin-right:9px}
+.paint{width:138px;height:50px;font:400 26px/48px Gaegu}
+.step{width:38px;height:38px;font:400 32px/34px Gaegu}
+.picks{gap:7px}
+.picks button{width:44px;height:30px;font-weight:700;font-size:14px}
+footer.row{bottom:15px;justify-content:space-between;padding:0 24px}
+footer button{padding:5px 6px;font-weight:700}
+.lab1{top:30px}.r1{top:48px;gap:12px}.picks{top:114px}.lab2{top:170px}.r2{top:189px;gap:12px}.r1>div,.r2>div{width:160px}
+.big.clock{top:62px;font-size:92px;line-height:90px}.sub{top:158px}.big.up{top:74px;font-size:64px;line-height:70px}.sub.spent{top:150px}
+.acts{top:342px;gap:8px}
+br{display:none}
+/* The window itself is resized, and the page follows: fit() names the size on <html>. */
+[data-size=small] body{font-size:11px}
+[data-size=small] .running .sub{display:none}
+[data-size=small] .big.clock{top:32px;font-size:47px;line-height:48px}
+[data-size=small] .sub{top:82px}
+[data-size=small] .big.up{top:35px;font-size:33px;line-height:40px}
+[data-size=small] .sub.spent{top:76px}
+[data-size=small] .acts{top:163px;gap:6px}
+[data-size=small] .paint{width:68px;height:32px;font-size:18px;line-height:30px}
+[data-size=small] .done .paint{font-size:16px;line-height:13px}
+[data-size=small] br{display:inline}
+[data-size=small] footer.row{bottom:6px;padding:0 12px}
+[data-size=small] footer button{padding:3px 6px}
+[data-size=mini] main{display:none}
+[data-size=mini] #mini{display:flex;flex-direction:column;justify-content:center;box-sizing:border-box;padding:0 8px 0 60px;cursor:pointer}
+#mini div{font:400 31px/32px Gaegu;white-space:nowrap}
+#mini[data-phase=done] div{font-size:23px}
+#mini small{font-size:11px;line-height:11px}
+#mini small:empty{display:none}
+</style></head><body>
+<div id="panel"><canvas></canvas><canvas id="paper"></canvas></div><canvas id="edge"></canvas>
+<main data-phase="ready">
+ <section class="ready">
+  <p class="lab1">study for</p>
+  <div class="row r1"><button class="step" data-step="minutes" data-by="-1" aria-label="shorter">−</button>
+   <div class="big"><span data-text="minutes"></span><small>min</small></div><button class="step" data-step="minutes" data-by="1" aria-label="longer">+</button></div>
+  <div class="row picks"><button data-pick="15">15</button><button data-pick="30">30</button><button data-pick="45">45</button><button data-pick="60">60</button></div>
+  <p class="lab2">flood me after</p>
+  <div class="row r2"><button class="step" data-step="idle" data-by="-1" aria-label="sooner">−</button>
+   <div class="mid"><span data-text="idle"></span> idle</div><button class="step" data-step="idle" data-by="1" aria-label="later">+</button></div>
+  <div class="row acts"><button class="paint" data-action="start">start</button></div>
+ </section>
+ <section class="running">
+  <div class="big clock" data-text="left"></div>
+  <p class="sub">left of <span data-text="minutes"></span> min</p>
+  <div class="row acts"><button class="paint" data-action="pause">pause</button><button class="paint" data-action="end">end</button></div>
+ </section>
+ <section class="paused">
+  <div class="big clock" data-text="left"></div>
+  <p class="sub">paused, no flooding</p>
+  <div class="row acts"><button class="paint" data-action="resume">resume</button><button class="paint" data-action="end">end</button></div>
+ </section>
+ <section class="done">
+  <div class="big up">time's up!</div>
+  <p class="sub spent"><span data-text="minutes"></span> min done</p>
+  <div class="row acts"><button class="paint" data-action="start">start <br>again</button><button class="paint" data-action="end">settings</button></div>
+ </section>
+ <footer class="row"><button data-action="hide">hide</button><button data-action="quit">quit</button></footer>
+</main>
+<div id="mini"><div data-text="brief"></div><small data-text="note"></small></div>
+<script>const WATER={zoom:2,opacity:.8,crowd:1,duck:1.25}</script><script src="water.js"></script><script>
+// The Swift app owns the state, the settings and the window size. This page shows what it is told, and sends what was clicked.
+const $=(s,root=document)=>[...root.querySelectorAll(s)];
+const send=message=>window.webkit?.messageHandlers.flood?.postMessage(message);
+const kind=()=>innerHeight<=100?'mini':innerWidth<=200?'small':'normal',mini=$('#mini')[0];
+let state={};
+// the background changes the size, except on the settings screen
+function clickable(){
+ const on=$('main')[0].dataset.phase!=='ready';
+ for(const [name,value] of [['role','button'],['aria-label',`change size, now ${kind()}`]])on?$('#panel')[0].setAttribute(name,value):$('#panel')[0].removeAttribute(name)}
+// a puddle at first, so there is always somewhere to float. In the mini the duck's head stays below the top.
+const pour=()=>setWater(kind()==='mini'?.47+.28*state.progress:.35+.65*state.progress);
+window.show=s=>{
+ state=s;
+ $('main')[0].dataset.phase=s.phase;
+ clickable();
+ const words={left:s.left,minutes:s.minutes,idle:s.idleLimit<60?s.idleLimit+'s':s.idleLimit/60+' min',
+  brief:s.phase==='done'?"time's up!":s.left,note:s.phase==='paused'?'paused':''};
+ for(const e of $('[data-text]'))if(e.textContent!=words[e.dataset.text])e.textContent=words[e.dataset.text];
+ mini.dataset.phase=s.phase;
+ for(const b of $('[data-pick]')){const on=b.dataset.pick==s.minutes;b.setAttribute('aria-pressed',on);b.style.backgroundImage=on?yolk:''}
+ pour()};
+for(const b of $('[data-action]'))b.onclick=()=>send({action:b.dataset.action});
+for(const b of $('[data-pick]'))b.onclick=()=>send({minutes:+b.dataset.pick});
+for(const b of $('[data-step]')){                         // one step a click, or hold to keep going
+ const by=+b.dataset.by,step=()=>{
+  if(b.dataset.step==='minutes')send({minutes:state.minutes+by});
+  else{const at=state.idleSteps.indexOf(state.idleLimit)+by;if(at in state.idleSteps)send({idleLimit:state.idleSteps[at]})}};
+ let hold=0,held=false;
+ b.onclick=()=>{if(!held)step()};
+ b.onpointerdown=()=>{held=false;hold=setTimeout(()=>{held=true;hold=setInterval(step,70)},400)};
+ for(const e of ['pointerup','pointercancel','pointerleave'])b.addEventListener(e,()=>clearInterval(hold))}
+// Anywhere that isn't a button: a press is a click, which changes the size once a session is on, until it has moved a little and is a drag.
+// A click that only just misses a button does nothing.
+let press=null;
+const near=e=>$('button').some(b=>{const r=b.getBoundingClientRect();return r.width&&e.clientX>r.left-6&&e.clientX<r.right+6&&e.clientY>r.top-6&&e.clientY<r.bottom+6});
+onmousedown=e=>{press=e.button||e.target.closest('button')?null:e};
+onmousemove=e=>{if(press&&(!e.buttons||Math.hypot(e.screenX-press.screenX,e.screenY-press.screenY)>3)){press=null;if(e.buttons)send({action:'drag'})}};
+onmouseup=e=>{if(press&&!near(press))send({action:'size',at:[press.clientX,press.clientY]});press=null};
+oncontextmenu=e=>e.preventDefault();
+// WebKit has no :hover in a window that never takes the keyboard, so the app says where the mouse is.
+window.hover=(x,y)=>{const at=document.elementFromPoint(x,y)?.closest('button');for(const b of $('button'))b.classList.toggle('over',b===at)};
+
+// ---- painted once a size: the paper, its edge and the buttons
+// a sheet cut by hand: a rounded box whose sides wander by a point or so
+function cut(w,h,r,m){
+ const at=[],out=[];
+ for(const [cx,cy,a] of [[w-m-r,m+r,-.5],[w-m-r,h-m-r,0],[m+r,h-m-r,.5],[m+r,m+r,1]])for(let i=0;i<=10;i++){const t=(a+i/20)*Math.PI;at.push([cx+Math.cos(t)*r,cy+Math.sin(t)*r])}
+ at.forEach(([x,y],i)=>{const [X,Y]=at[(i+1)%at.length],n=Math.max(1,Math.round(Math.hypot(X-x,Y-y)/6));for(let k=0;k<n;k++)out.push([lerp(x,X,k/n),lerp(y,Y,k/n)])});
+ const wavy=out.map(([x,y])=>[x+Math.sin(y*.045+1)*1.1+Math.sin(y*.13)*.5,y+Math.sin(x*.05)*1.1+Math.sin(x*.14+2)*.5]);
+ // on something small the wander is all one way, so put the shape back in the middle
+ const [dx,dy]=[w,h].map((side,i)=>{const v=wavy.map(p=>p[i]);return(side-Math.min(...v)-Math.max(...v))/2});
+ return'M'+wavy.map(([x,y])=>[x+dx,y+dy].map(v=>v.toFixed(1)).join()).join('L')+'Z'}
+const CREAM=['#fdf7e9','#fffdf6','#f9eed8','#fbf1de','#eef3e6'],BUTTER=['#fce69c','#fdeaa8','#fae08e','#fce395','#fdedb4'];
+function paper(g,w,h,tints,size=1){
+ g.fillStyle=tints[0];g.fillRect(0,0,w,h);
+ for(let i=0;i<70;i++)brush(g,rand(0,w),rand(0,h),rand(90,200)*size,rand(14,30)*size,tints[1+i%4],.22,rand(-.25,.1),2)}
+function edge(g,outline,size=1,tint='#3d8f9a'){                          // colour pooled at the edge, as it dries on paper
+ const p=new Path2D(outline);g.clip(p);g.strokeStyle=tint;
+ for(const [wide,a] of [[10,.08],[6,.12],[3,.3]]){g.lineWidth=wide*size;g.globalAlpha=a;g.stroke(p)}}
+function sized(c,w,h){                                    // willReadFrequently keeps it out of the GPU process, which saves about 40 MB
+ c.width=w*2;c.height=h*2;const g=c.getContext('2d',{willReadFrequently:true});g.scale(2,2);return g}
+function button(w,h,r,tints,rim){
+ const c=document.createElement('canvas'),g=sized(c,w,h),outline=cut(w,h,r,2);
+ g.save();g.clip(new Path2D(outline));paper(g,w,h,tints,.45);g.restore();edge(g,outline,.7,rim);return`url(${c.toDataURL()})`}
+const yolk=button(44,30,13,BUTTER,'#cf9a2e');
+// Small is the normal popup at half size: the same water painted onto half as many points, with its buttons repainted to fit.
+const BUTTONS={normal:{paint:[138,50,19],step:[38,38,16]},small:{paint:[68,32,13]}};
+function fit(){                                           // to the size of the window
+ const w=innerWidth,h=innerHeight,k=kind(),half=k==='small';
+ document.documentElement.dataset.size=k;
+ clickable();
+ for(const [name,cuts] of Object.entries(BUTTONS[k]??{}))for(const b of $('.'+name))b.style.backgroundImage=button(...cuts,CREAM);
+ const outline=cut(w,h,{normal:34,small:19,mini:24}[k],3);
+ $('#panel')[0].style.clipPath=`path('${outline}')`;
+ paper(sized($('#paper')[0],w,h),w,h,CREAM,half?.55:1);edge(sized($('#edge')[0],w,h),outline,half?.65:1);
+ if(k==='mini'){zoom=4;fps=15;duckSize=1;lane=[-.064,.473]}else{zoom=half?4:2;fps=30;duckSize=1.25;lane=[0,1]}
+ size();
+ if(state.phase&&!asleep)pour();
+ if(timer){clearTimeout(timer);frame()}}
+onresize=fit;fit();
+send({action:'loaded'});
+</script></body></html>

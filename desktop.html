@@ -1,0 +1,9 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Flood</title><style>
+html,body{margin:0;padding:0;overflow:hidden;background:transparent}canvas{position:fixed;inset:0;width:100%;height:100%}
+</style></head><body><canvas></canvas><script>
+// The water that rises over the windows while nobody is working.
+const WATER={opacity:.58,glaze:.92,duck:.95};
+</script><script src="water.js"></script><script>
+const query=new URLSearchParams(location.search);
+if(query.has('level'))setWater(+query.get('level'));     // for looking at it in a browser
+</script></body></html>
